@@ -1,6 +1,6 @@
 {
   inputs = {
-    nixpkgs.url = "https://channels.nixos.org/nixos-26.05/nixexprs.tar.zst";
+    nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
   };
 
   outputs =
@@ -12,7 +12,6 @@
     let
       supportedSystems = [
         "aarch64-darwin"
-        "x86_64-darwin"
         "x86_64-linux"
         "aarch64-linux"
       ];
@@ -80,11 +79,6 @@
         let
           pkgs = import nixpkgs { inherit system; };
 
-          # clippy fails to build on x86_64-darwin (nixpkgs missing
-          # -headerpad_max_install_names, cf. rustfmt fix in nixpkgs#369349).
-          # Skip the lint step there.
-          runClippy = !(pkgs.stdenv.hostPlatform.isDarwin && pkgs.stdenv.hostPlatform.isx86_64);
-
           pkg = pkgs.rustPlatform.buildRustPackage {
             name = "ofborg";
             src = pkgs.nix-gitignore.gitignoreSource [ ] ./.;
@@ -93,10 +87,12 @@
               with pkgs;
               [
                 pkg-config
-              ]
-              ++ pkgs.lib.optional runClippy pkgs.rustPackages.clippy;
+                rustPackages.clippy
+              ];
 
-            preBuild = pkgs.lib.optionalString runClippy ''
+            buildInputs = with pkgs; [ aws-lc ];
+
+            preBuild = ''
               cargo clippy
             '';
 
