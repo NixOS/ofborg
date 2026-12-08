@@ -14,7 +14,7 @@ use regex::Regex;
 use uuid::Uuid;
 
 const TITLE_LABELS: [(&str, &str); 4] = [
-    ("bsd", "6.topic: bsd"),
+    ("(?:free|net|open)?bsd", "6.topic: bsd"),
     ("darwin", "6.topic: darwin"),
     ("macos", "6.topic: darwin"),
     ("cross", "6.topic: cross-compilation"),
@@ -227,6 +227,19 @@ mod tests {
             ),
             expect
         );
+    }
+
+    #[test]
+    fn test_bsd_titles() {
+        for title in [
+            "openbsd.makefs: fix build",
+            "pkg: fix build on freebsd",
+            "pkg: fix build on netbsd",
+            "pkg: support openbsd, freebsd and netbsd",
+        ] {
+            assert_eq!(label_from_title(title), ["6.topic: bsd"], "{title}");
+        }
+        assert!(label_from_title("libopenbsdcompat: fix build").is_empty());
     }
 
     #[test]
